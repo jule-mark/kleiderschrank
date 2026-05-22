@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Kleiderschrank"/>
+<meta name="theme-color" content="#F5F0EB"/>
+<title>Mein Kleiderschrank</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+
+<style>
+:root {
+  --bg:         #F5F0EB;
+  --surface:    #FDFAF7;
+  --surface2:   #EDE8E2;
+  --border:     #D9D2C8;
+  --border-l:   #EDE8E2;
+  --text:       #1C1917;
+  --text-l:     #78716C;
+  --text-m:     #A8A29E;
+  --accent:     #7C6354;
+  --accent-l:   #C4A99A;
+  --accent-fg:  #FDFAF7;
+  --good:       #4A7A5C;
+  --good-bg:    #EAF2EC;
+  --old:        #8B6244;
+  --old-bg:     #F2EAE0;
+  --danger:     #9B4444;
+  --safe-top:   env(safe-area-inset-top, 0px);
+  --safe-bot:   env(safe-area-inset-bottom, 0px);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%; background: var(--bg);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  color: var(--text); -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+#app { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ── Utility ── */
+.hidden { display: none !important; }
+button { font-family: inherit; cursor: pointer; border: none; background: none; }
+
+/* ── Header ── */
+.header {
+  padding: calc(var(--safe-top) + 14px) 16px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-l);
+  flex-shrink: 0;
+}
+.header-row { display: flex; align-items: center; justify-content: space-between; }
+.header-title {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 22px; color: var(--text); letter-spacing: -0.3px;
+}
+.header-sub { font-size: 12px; color: var(--text-m); margin-top: 1px; }
+.btn-icon {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-fg);
+  font-size: 22px; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: opacity .15s;
+  box-shadow: 0 2px 8px rgba(124,99,84,.3);
+}
+.btn-icon:active { opacity: .7; }
+
+/* ── Search & filter bar ── */
+.toolbar {
+  padding: 10px 16px; background: var(--bg);
+  border-bottom: 1px solid var(--border-l);
+  flex-shrink: 0;
+}
+.search-row { display: flex; gap: 8px; align-items: center; }
+.search-wrap { flex: 1; position: relative; }
+.search-wrap input {
+  width: 100%; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 9px 34px 9px 12px;
+  font-size: 15px; font-family: inherit; color: var(--text);
+  outline: none; transition: border-color .15s;
+  box-shadow: 0 1px 3px rgba(0,0,0,.05);
+}
+.search-wrap input:focus { border-color: var(--accent-l); }
+.search-clear {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  color: var(--text-m); font-size: 17px; line-height: 1; padding: 2px;
+}
+.btn-filter {
+  padding: 9px 13px; border-radius: 10px; font-size: 13px; font-weight: 500;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text-l); white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  transition: all .15s;
+}
+.btn-filter.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+/* Cat tabs */
+.cat-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.cat-scroll::-webkit-scrollbar { display: none; }
+.cat-tabs { display: flex; gap: 6px; padding: 8px 16px 0; }
+.cat-tab {
+  padding: 6px 13px; border-radius: 999px; font-size: 13px; font-weight: 500;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text-l); white-space: nowrap; flex-shrink: 0;
+  transition: all .15s;
+}
+.cat-tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+/* Filter drawer */
+.filter-drawer {
+  background: var(--surface); border-bottom: 1px solid var(--border-l);
+  padding: 10px 0; flex-shrink: 0;
+}
+.filter-section { margin-bottom: 6px; }
+.filter-label {
+  font-size: 10px; font-weight: 600; color: var(--text-m);
+  text-transform: uppercase; letter-spacing: .7px;
+  padding: 0 16px; margin-bottom: 5px;
+}
+.filter-chips { display: flex; gap: 6px; padding: 0 16px;
+  overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.filter-chips::-webkit-scrollbar { display: none; }
+.chip {
+  padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 500;
+  border: 1px solid var(--border); background: var(--bg);
+  color: var(--text-l); white-space: nowrap; flex-shrink: 0;
+  transition: all .15s;
+}
+.chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+/* ── Main scrollable area ── */
+.main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+/* Section headers */
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 16px 8px;
+}
+.section-title {
+  font-size: 11px; font-weight: 600; color: var(--text-m);
+  text-transform: uppercase; letter-spacing: .8px;
+}
+.section-count {
+  font-size: 11px; color: var(--text-m);
+  background: var(--surface2); padding: 2px 8px; border-radius: 999px;
+}
+
+/* Grid */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px; }
+
+/* Card */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden; cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  transition: transform .12s, box-shadow .12s; -webkit-tap-highlight-color: transparent;
+}
+.card:active { transform: scale(.97); box-shadow: none; }
+.card-img {
+  aspect-ratio: 1; background: var(--surface2);
+  position: relative; overflow: hidden;
+}
+.card-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card-placeholder {
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  font-size: 38px;
+}
+.card-badge {
+  position: absolute; top: 6px; right: 6px;
+  background: rgba(139,98,68,.85); color: #fff;
+  font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+}
+.card-body { padding: 8px 10px; }
+.card-name { font-size: 13px; font-weight: 500; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-brand { font-size: 11px; color: var(--text-m); margin-top: 1px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Empty state */
+.empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 60px 32px; text-align: center;
+}
+.empty-icon { font-size: 60px; margin-bottom: 16px; }
+.empty-title { font-size: 18px; font-weight: 600; color: var(--text-l); margin-bottom: 6px; }
+.empty-sub { font-size: 14px; color: var(--text-m); }
+
+/* ── VIEWS ── */
+.view { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.view.active { display: flex; }
+
+/* ── Detail view ── */
+.detail-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(var(--safe-bot) + 20px); }
+.detail-img { width: 100%; aspect-ratio: 1; max-height: 340px; object-fit: cover;
+  background: var(--surface2); display: block; }
+.detail-img-placeholder {
+  width: 100%; aspect-ratio: 1; max-height: 280px; background: var(--surface2);
+  display: flex; align-items: center; justify-content: center; font-size: 80px;
+}
+.detail-body { padding: 20px 16px 0; }
+.detail-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.detail-name { font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--text); line-height: 1.2; }
+.detail-brand { font-size: 15px; color: var(--text-m); margin-top: 3px; }
+.detail-badges { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; flex-shrink: 0; }
+.badge {
+  padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  background: var(--surface2); color: var(--text-l); white-space: nowrap;
+}
+.badge.good { background: var(--good-bg); color: var(--good); }
+.badge.old  { background: var(--old-bg);  color: var(--old); }
+
+.stats-row {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  background: var(--surface); border: 1px solid var(--border-l);
+  border-radius: 14px; margin-bottom: 16px; overflow: hidden;
+}
+.stat { padding: 14px 8px; text-align: center; }
+.stat + .stat { border-left: 1px solid var(--border-l); }
+.stat-label { font-size: 10px; color: var(--text-m); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; margin-bottom: 4px; }
+.stat-value { font-size: 15px; font-weight: 600; color: var(--text); }
+
+.detail-section { margin-bottom: 16px; }
+.detail-section-label {
+  font-size: 10px; font-weight: 600; color: var(--text-m);
+  text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px;
+}
+.tags-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-badge {
+  padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 500;
+  background: rgba(124,99,84,.1); border: 1px solid var(--accent-l); color: var(--accent);
+}
+.note-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 14px;
+  font-size: 14px; color: var(--text-l); line-height: 1.55;
+}
+.action-row { display: flex; gap: 10px; padding: 16px 16px 0; }
+.btn-primary {
+  flex: 1; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600;
+  background: var(--accent); color: var(--accent-fg);
+  box-shadow: 0 2px 8px rgba(124,99,84,.25); transition: opacity .15s;
+}
+.btn-primary:active { opacity: .8; }
+.btn-secondary {
+  flex: 1; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600;
+  background: var(--surface); color: var(--danger);
+  border: 1px solid var(--border);
+  transition: opacity .15s;
+}
+.btn-secondary:active { opacity: .7; }
+
+/* ── Form view ── */
+.form-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.form-body { padding: 16px; padding-bottom: calc(var(--safe-bot) + 80px); }
+
+.form-section { margin-bottom: 22px; }
+.form-label {
+  font-size: 10px; font-weight: 600; color: var(--text-m);
+  text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px; display: block;
+}
+.form-sublabel { font-size: 11px; color: var(--text-l); font-weight: 500; margin-bottom: 4px; }
+input[type=text], input[type=number], textarea, select {
+  width: 100%; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 13px; font-size: 15px; font-family: inherit;
+  color: var(--text); outline: none; -webkit-appearance: none; appearance: none;
+  box-shadow: 0 1px 3px rgba(0,0,0,.05); transition: border-color .15s;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--accent-l); }
+textarea { min-height: 88px; resize: none; line-height: 1.5; }
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23A8A29E' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+/* Image picker */
+.img-picker {
+  aspect-ratio: 1; max-width: 180px; margin: 0 auto;
+  background: var(--surface2); border: 1.5px dashed var(--border);
+  border-radius: 14px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; cursor: pointer;
+  overflow: hidden; position: relative;
+}
+.img-picker img { width: 100%; height: 100%; object-fit: cover; }
+.img-picker-overlay {
+  position: absolute; inset: 0; background: rgba(0,0,0,.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #fff; font-size: 12px; font-weight: 500; gap: 4px; opacity: 0;
+  transition: opacity .2s;
+}
+.img-picker:active .img-picker-overlay,
+.img-picker.has-img:hover .img-picker-overlay { opacity: 1; }
+.img-picker-icon { font-size: 32px; }
+.img-picker-text { font-size: 12px; color: var(--text-l); font-weight: 500; margin-top: 6px; }
+#img-input { display: none; }
+
+/* Condition toggle */
+.condition-row { display: flex; gap: 8px; }
+.condition-btn {
+  flex: 1; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 500;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-l);
+  transition: all .15s;
+}
+.condition-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+/* Chips in form */
+.form-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.form-chip {
+  padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-l);
+  cursor: pointer; transition: all .15s;
+}
+.form-chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+.custom-tag-row { display: flex; gap: 8px; margin-top: 8px; }
+.custom-tag-row input { flex: 1; }
+.btn-add-tag {
+  width: 42px; height: 42px; border-radius: 10px; flex-shrink: 0;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 20px; color: var(--accent); display: flex; align-items: center; justify-content: center;
+}
+.selected-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.selected-tag {
+  padding: 5px 11px; border-radius: 999px; font-size: 12px;
+  background: rgba(124,99,84,.1); border: 1px solid var(--accent-l); color: var(--accent);
+  display: flex; align-items: center; gap: 4px;
+}
+.selected-tag-remove { font-size: 15px; line-height: 1; opacity: .7; }
+
+/* Submit btn */
+.submit-wrap {
+  position: sticky; bottom: 0; padding: 12px 16px calc(var(--safe-bot) + 12px);
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+}
+.btn-submit {
+  width: 100%; padding: 15px; border-radius: 12px;
+  background: var(--accent); color: var(--accent-fg);
+  font-size: 16px; font-weight: 600; font-family: inherit;
+  box-shadow: 0 4px 12px rgba(124,99,84,.3); transition: opacity .15s;
+}
+.btn-submit:active { opacity: .8; }
+.btn-submit:disabled { opacity: .5; }
+
+/* Back button */
+.btn-back {
+  display: flex; align-items: center; gap: 4px;
+  color: var(--accent); font-size: 15px; font-weight: 500; padding: 4px 0;
+}
+
+/* Toast */
+#toast {
+  position: fixed; bottom: calc(var(--safe-bot) + 24px); left: 50%; transform: translateX(-50%);
+  background: var(--text); color: #fff; padding: 10px 18px; border-radius: 999px;
+  font-size: 13px; font-weight: 500; pointer-events: none; opacity: 0;
+  transition: opacity .25s; white-space: nowrap; z-index: 999;
+}
+#toast.show { opacity: 1; }
+
+/* Confirm dialog */
+#confirm-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 100;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding-bottom: var(--safe-bot);
+}
+#confirm-box {
+  background: var(--surface); border-radius: 20px 20px 0 0; padding: 24px 20px;
+  width: 100%; max-width: 480px;
+}
+#confirm-title { font-size: 17px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+#confirm-msg { font-size: 14px; color: var(--text-l); margin-bottom: 20px; line-height: 1.4; }
+#confirm-actions { display: flex; gap: 10px; }
+.btn-confirm-ok {
+  flex: 1; padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 600;
+  background: var(--danger); color: #fff; font-family: inherit;
+}
+.btn-confirm-cancel {
+  flex: 1; padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 600;
+  background: var(--surface2); color: var(--text-l); font-family: inherit;
+}
+
+/* PWA install banner */
+#install-banner {
+  position: fixed; top: calc(var(--safe-top) + 8px); left: 16px; right: 16px;
+  background: var(--accent); color: var(--accent-fg);
+  border-radius: 14px; padding: 12px 16px; z-index: 50;
+  display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 4px 16px rgba(124,99,84,.35);
+  animation: slideDown .3s ease;
+}
+@keyframes slideDown { from { transform: translateY(-10px); opacity: 0; } }
+#install-banner p { flex: 1; font-size: 13px; font-weight: 500; line-height: 1.4; }
+#install-banner .btn-install { font-size: 13px; font-weight: 700; color: var(--accent-fg);
+  text-decoration: underline; white-space: nowrap; }
+#install-banner .btn-dismiss { font-size: 18px; color: var(--accent-fg); opacity: .7; padding: 0 4px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════════════════════════════
+       VIEW: OVERVIEW
+  ══════════════════════════════════ -->
+  <div id="view-overview" class="view active">
+    <div class="header">
+      <div class="header-row">
+        <div>
+          <div class="header-title">Kleiderschrank</div>
+          <div class="header-sub" id="item-count">Wird geladen…</div>
+        </div>
+        <button class="btn-icon" onclick="showAdd()" aria-label="Hinzufügen">+</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-row">
+        <div class="search-wrap">
+          <input type="text" id="search-input" placeholder="Suchen…"
+            oninput="onSearch()" autocomplete="off" autocorrect="off" spellcheck="false"/>
+          <button class="search-clear hidden" id="search-clear" onclick="clearSearch()">✕</button>
+        </div>
+        <button class="btn-filter" id="filter-btn" onclick="toggleFilters()">⊟ Filter</button>
+      </div>
+      <div class="cat-scroll" style="margin-top:8px">
+        <div class="cat-tabs" id="cat-tabs"></div>
+      </div>
+    </div>
+
+    <div id="filter-drawer" class="filter-drawer hidden">
+      <div class="filter-section">
+        <div class="filter-label">Marke</div>
+        <div class="filter-chips" id="brand-chips"></div>
+      </div>
+      <div class="filter-section">
+        <div class="filter-label">Tag</div>
+        <div class="filter-chips" id="tag-chips"></div>
+      </div>
+      <div class="filter-section" style="margin-bottom:0">
+        <div class="filter-label">Zustand</div>
+        <div class="filter-chips">
+          <button class="chip active" data-cond="" onclick="setCondFilter(this,'')">Alle</button>
+          <button class="chip" data-cond="gut" onclick="setCondFilter(this,'gut')">✓ Gut</button>
+          <button class="chip" data-cond="alt" onclick="setCondFilter(this,'alt')">↻ Alt</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="main" id="overview-list"></div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       VIEW: DETAIL
+  ══════════════════════════════════ -->
+  <div id="view-detail" class="view">
+    <div class="header">
+      <div class="header-row">
+        <button class="btn-back" onclick="showOverview()">‹ Zurück</button>
+      </div>
+    </div>
+    <div class="detail-scroll" id="detail-content"></div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       VIEW: ADD / EDIT FORM
+  ══════════════════════════════════ -->
+  <div id="view-form" class="view">
+    <div class="header">
+      <div class="header-row">
+        <button class="btn-back" onclick="cancelForm()">‹ Abbrechen</button>
+        <div class="header-title" id="form-title">Hinzufügen</div>
+      </div>
+    </div>
+    <div class="form-scroll">
+      <div class="form-body">
+
+        <!-- Foto -->
+        <div class="form-section">
+          <label class="form-label">Foto</label>
+          <div class="img-picker" id="img-picker" onclick="document.getElementById('img-input').click()">
+            <div id="img-picker-inner">
+              <div class="img-picker-icon">📷</div>
+              <div class="img-picker-text">Foto hinzufügen</div>
+            </div>
+            <div class="img-picker-overlay">✏️ Ändern</div>
+          </div>
+          <input type="file" id="img-input" accept="image/*" capture="environment" onchange="onImageChange(event)"/>
+        </div>
+
+        <!-- Name -->
+        <div class="form-section">
+          <label class="form-label">Name *</label>
+          <input type="text" id="f-name" placeholder="z.B. Weißes Leinenhemd" maxlength="255"/>
+        </div>
+
+        <!-- Details -->
+        <div class="form-section">
+          <label class="form-label">Details</label>
+          <div class="two-col" style="margin-bottom:8px">
+            <div>
+              <div class="form-sublabel">Marke</div>
+              <input type="text" id="f-brand" placeholder="z.B. Zara" maxlength="255"/>
+            </div>
+            <div>
+              <div class="form-sublabel">Modell</div>
+              <input type="text" id="f-model" placeholder="z.B. Slim Fit" maxlength="255"/>
+            </div>
+          </div>
+          <div class="two-col">
+            <div>
+              <div class="form-sublabel">Größe</div>
+              <input type="text" id="f-size" placeholder="z.B. M" maxlength="50"/>
+            </div>
+            <div>
+              <div class="form-sublabel">Anzahl</div>
+              <input type="number" id="f-quantity" value="1" min="1" max="999"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kategorie -->
+        <div class="form-section">
+          <label class="form-label">Kategorie</label>
+          <div class="form-chips" id="f-category-chips"></div>
+        </div>
+
+        <!-- Zustand -->
+        <div class="form-section">
+          <label class="form-label">Zustand</label>
+          <div class="condition-row">
+            <button class="condition-btn active" id="cond-gut" onclick="setCondition('gut')">✓ Gut</button>
+            <button class="condition-btn" id="cond-alt" onclick="setCondition('alt')">↻ Alt</button>
+          </div>
+        </div>
+
+        <!-- Tags -->
+        <div class="form-section">
+          <label class="form-label">Tags</label>
+          <div class="form-chips" id="f-preset-tags"></div>
+          <div class="custom-tag-row">
+            <input type="text" id="f-custom-tag" placeholder="Eigener Tag…" maxlength="50"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomTag()}"/>
+            <button class="btn-add-tag" onclick="addCustomTag()">+</button>
+          </div>
+          <div class="selected-tags" id="f-selected-tags"></div>
+        </div>
+
+        <!-- Bemerkung -->
+        <div class="form-section">
+          <label class="form-label">Bemerkung</label>
+          <textarea id="f-note" placeholder="Optionale Notiz…" maxlength="2000"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="submit-wrap">
+      <button class="btn-submit" id="submit-btn" onclick="submitForm()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Confirm dialog -->
+<div id="confirm-overlay" class="hidden">
+  <div id="confirm-box">
+    <div id="confirm-title"></div>
+    <div id="confirm-msg"></div>
+    <div id="confirm-actions">
+      <button class="btn-confirm-cancel" onclick="confirmResolve(false)">Abbrechen</button>
+      <button class="btn-confirm-ok" onclick="confirmResolve(true)">Löschen</button>
+    </div>
+  </div>
+</div>
+
+<!-- PWA install banner -->
+<div id="install-banner" class="hidden">
+  <p>Zum Homescreen hinzufügen:<br>Teilen ↑ → „Zum Home-Bildschirm"</p>
+  <button class="btn-dismiss" onclick="dismissInstall()">✕</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// DATABASE  (IndexedDB)
+// ══════════════════════════════════════════════════════════
+const DB_NAME = 'wardrobe', DB_VER = 1, STORE = 'items';
+let _db = null;
+
+function openDb() {
+  if (_db) return Promise.resolve(_db);
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        const s = db.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+        s.createIndex('main_category', 'main_category', { unique: false });
+      }
+    };
+    req.onsuccess = e => { _db = e.target.result; res(_db); };
+    req.onerror  = e => rej(e.target.error);
+  });
+}
+
+function tx(mode = 'readonly') {
+  return openDb().then(db => db.transaction(STORE, mode).objectStore(STORE));
+}
+
+function dbGetAll() {
+  return tx().then(s => new Promise((res, rej) => {
+    const r = s.getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+}
+
+function dbGet(id) {
+  return tx().then(s => new Promise((res, rej) => {
+    const r = s.get(id); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+}
+
+function dbPut(item) {
+  return tx('readwrite').then(s => new Promise((res, rej) => {
+    const r = item.id ? s.put(item) : s.add(item);
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+}
+
+function dbDelete(id) {
+  return tx('readwrite').then(s => new Promise((res, rej) => {
+    const r = s.delete(id); r.onsuccess = () => res(); r.onerror = () => rej(r.error);
+  }));
+}
+
+// ══════════════════════════════════════════════════════════
+// IMAGE STORAGE  (IndexedDB blob store)
+// ══════════════════════════════════════════════════════════
+const IMG_DB = 'wardrobe_images', IMG_STORE = 'images';
+let _imgDb = null;
+
+function openImgDb() {
+  if (_imgDb) return Promise.resolve(_imgDb);
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(IMG_DB, 1);
+    req.onupgradeneeded = e => {
+      e.target.result.createObjectStore(IMG_STORE, { keyPath: 'key' });
+    };
+    req.onsuccess = e => { _imgDb = e.target.result; res(_imgDb); };
+    req.onerror   = e => rej(e.target.error);
+  });
+}
+
+function imgTx(mode = 'readonly') {
+  return openImgDb().then(db => db.transaction(IMG_STORE, mode).objectStore(IMG_STORE));
+}
+
+function saveImg(key, blob) {
+  return imgTx('readwrite').then(s => new Promise((res, rej) => {
+    const r = s.put({ key, blob }); r.onsuccess = () => res(); r.onerror = () => rej(r.error);
+  }));
+}
+
+function loadImg(key) {
+  return imgTx().then(s => new Promise((res, rej) => {
+    const r = s.get(key); r.onsuccess = () => res(r.result?.blob || null); r.onerror = () => rej(r.error);
+  }));
+}
+
+function deleteImg(key) {
+  return imgTx('readwrite').then(s => new Promise((res, rej) => {
+    const r = s.delete(key); r.onsuccess = () => res(); r.onerror = () => rej(r.error);
+  }));
+}
+
+// ══════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════
+const CATEGORIES = ['Oberteile','Hosen','Kleider','Unterwäsche','Sportsachen','Jacken','Schuhe','Sonstiges'];
+const CAT_ICONS  = { Oberteile:'👕', Hosen:'👖', Kleider:'👗', Unterwäsche:'🩲', Sportsachen:'🏃', Jacken:'🧥', Schuhe:'👟', Sonstiges:'📦' };
+const PRESET_TAGS = ['Arbeit','Freizeit','Besonderer Anlass','Lang','Kurz','Top','Weit','Figurbetont','Winter','Übergang','Sommer'];
+
+let allItems     = [];
+let activeView   = 'overview';
+let editingId    = null;
+let formImageBlob = null;
+let formImageKey  = null; // existing image key when editing
+let formTags     = [];
+let formCategory = 'Oberteile';
+let formCondition = 'gut';
+let filterCategory = null;
+let filterBrand  = '';
+let filterTag    = '';
+let filterCond   = '';
+let searchQ      = '';
+let imgObjectUrls = {}; // cache: key -> objectURL
+
+// Confirm dialog
+let confirmResolve = () => {};
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', async () => {
+  buildCatTabs();
+  buildFormChips();
+  await loadAll();
+  renderOverview();
+
+  // PWA install hint (only in Safari, not already installed)
+  const isInStandalone = window.navigator.standalone;
+  const isSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+  const dismissed = localStorage.getItem('pwa_dismissed');
+  if (!isInStandalone && isSafari && !dismissed) {
+    setTimeout(() => document.getElementById('install-banner').classList.remove('hidden'), 2000);
+  }
+});
+
+async function loadAll() {
+  allItems = await dbGetAll();
+}
+
+// ══════════════════════════════════════════════════════════
+// IMAGE URL helper
+// ══════════════════════════════════════════════════════════
+async function getImgUrl(key) {
+  if (!key) return null;
+  if (imgObjectUrls[key]) return imgObjectUrls[key];
+  const blob = await loadImg(key);
+  if (!blob) return null;
+  const url = URL.createObjectURL(blob);
+  imgObjectUrls[key] = url;
+  return url;
+}
+
+// ══════════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════════
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  activeView = id;
+  // Scroll to top
+  const main = document.querySelector('#view-' + id + ' .main, #view-' + id + ' .detail-scroll, #view-' + id + ' .form-scroll');
+  if (main) main.scrollTop = 0;
+}
+
+function showOverview() {
+  loadAll().then(() => { renderOverview(); showView('overview'); });
+}
+
+async function showDetail(id) {
+  const item = await dbGet(id);
+  await renderDetail(item);
+  showView('detail');
+}
+
+function showAdd() {
+  editingId = null;
+  formImageBlob = null;
+  formImageKey = null;
+  formTags = [];
+  formCategory = 'Oberteile';
+  formCondition = 'gut';
+  resetForm();
+  document.getElementById('form-title').textContent = 'Hinzufügen';
+  document.getElementById('submit-btn').textContent = 'Hinzufügen';
+  showView('form');
+}
+
+async function showEdit(id) {
+  const item = await dbGet(id);
+  editingId = id;
+  formImageBlob = null;
+  formImageKey  = item.image_key || null;
+  formTags      = [...(item.tags || [])];
+  formCategory  = item.main_category || 'Oberteile';
+  formCondition = item.condition || 'gut';
+
+  document.getElementById('f-name').value     = item.name || '';
+  document.getElementById('f-brand').value    = item.brand || '';
+  document.getElementById('f-model').value    = item.model || '';
+  document.getElementById('f-size').value     = item.size || '';
+  document.getElementById('f-quantity').value = item.quantity || 1;
+  document.getElementById('f-note').value     = item.note || '';
+
+  // Image preview
+  if (item.image_key) {
+    const url = await getImgUrl(item.image_key);
+    if (url) setImgPreview(url);
+  } else {
+    clearImgPreview();
+  }
+
+  setCondition(formCondition);
+  updateCategoryChips();
+  updatePresetTagChips();
+  renderSelectedTags();
+
+  document.getElementById('form-title').textContent = 'Bearbeiten';
+  document.getElementById('submit-btn').textContent = 'Speichern';
+  showView('form');
+}
+
+function cancelForm() {
+  if (editingId) showDetail(editingId);
+  else showOverview();
+}
+
+// ══════════════════════════════════════════════════════════
+// OVERVIEW RENDER
+// ══════════════════════════════════════════════════════════
+function getFilteredItems() {
+  return allItems.filter(it => {
+    if (filterCategory && it.main_category !== filterCategory) return false;
+    if (filterBrand && !(it.brand || '').toLowerCase().includes(filterBrand.toLowerCase())) return false;
+    if (filterTag && !(it.tags || []).includes(filterTag)) return false;
+    if (filterCond && it.condition !== filterCond) return false;
+    if (searchQ) {
+      const q = searchQ.toLowerCase();
+      if (!(it.name || '').toLowerCase().includes(q) &&
+          !(it.brand || '').toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+async function renderOverview() {
+  const items = getFilteredItems();
+
+  // Count
+  document.getElementById('item-count').textContent =
+    allItems.length === 1 ? '1 Kleidungsstück' : `${allItems.length} Kleidungsstücke`;
+
+  // Group by category
+  const cats = filterCategory ? [filterCategory] : CATEGORIES;
+  const sections = cats
+    .map(cat => ({ cat, items: items.filter(i => i.main_category === cat) }))
+    .filter(s => s.items.length > 0);
+
+  const list = document.getElementById('overview-list');
+
+  if (items.length === 0) {
+    list.innerHTML = `<div class="empty">
+      <div class="empty-icon">👗</div>
+      <div class="empty-title">${allItems.length === 0 ? 'Noch leer' : 'Keine Treffer'}</div>
+      <div class="empty-sub">${allItems.length === 0 ? 'Tippe auf + um loszulegen' : 'Filter oder Suche anpassen'}</div>
+    </div>`;
+    return;
+  }
+
+  // Render sections without images first for speed
+  let html = '';
+  for (const { cat, items: catItems } of sections) {
+    html += `<div class="section-header">
+      <span class="section-title">${CAT_ICONS[cat] || ''} ${cat}</span>
+      <span class="section-count">${catItems.length}</span>
+    </div>
+    <div class="grid" id="grid-${cat.replace(/\s/g,'_')}">`;
+    for (const item of catItems) {
+      html += `<div class="card" onclick="showDetail(${item.id})" id="card-${item.id}">
+        <div class="card-img" id="card-img-${item.id}">
+          <div class="card-placeholder">${CAT_ICONS[item.main_category] || '👗'}</div>
+          ${item.condition === 'alt' ? '<span class="card-badge">Alt</span>' : ''}
+        </div>
+        <div class="card-body">
+          <div class="card-name">${esc(item.name)}</div>
+          ${item.brand ? `<div class="card-brand">${esc(item.brand)}</div>` : ''}
+        </div>
+      </div>`;
+    }
+    html += '</div>';
+  }
+  list.innerHTML = html;
+
+  // Load images lazily
+  for (const { items: catItems } of sections) {
+    for (const item of catItems) {
+      if (!item.image_key) continue;
+      getImgUrl(item.image_key).then(url => {
+        if (!url) return;
+        const wrap = document.getElementById('card-img-' + item.id);
+        if (!wrap) return;
+        const badge = wrap.querySelector('.card-badge');
+        wrap.innerHTML = `<img src="${url}" alt="${esc(item.name)}" loading="lazy"/>`;
+        if (badge) wrap.appendChild(badge);
+      });
+    }
+  }
+
+  // Update filter chips
+  updateFilterChips(items);
+}
+
+function updateFilterChips(filteredItems) {
+  // Brands
+  const brandSet = new Set(allItems.map(i => i.brand).filter(Boolean));
+  const bc = document.getElementById('brand-chips');
+  bc.innerHTML = chipBtn('', 'Alle', filterBrand, v => setFilterVal('brand', v)) +
+    [...brandSet].sort().map(b => chipBtn(b, b, filterBrand, v => setFilterVal('brand', v))).join('');
+
+  // Tags
+  const tagSet = new Set(); allItems.forEach(i => (i.tags || []).forEach(t => tagSet.add(t)));
+  const tc = document.getElementById('tag-chips');
+  tc.innerHTML = chipBtn('', 'Alle', filterTag, v => setFilterVal('tag', v)) +
+    [...tagSet].sort().map(t => chipBtn(t, t, filterTag, v => setFilterVal('tag', v))).join('');
+}
+
+function chipBtn(val, label, active, fn) {
+  // We'll use data attrs and global handler
+  return `<button class="chip ${active === val ? 'active' : ''}"
+    onclick="setFilterVal('${val === '' ? '__none__' : val}__TYPE__', '${val}')"
+    data-val="${val}">${esc(label)}</button>`;
+}
+
+// Simpler approach – just inline onclick
+function buildFilterChips(items) { updateFilterChips(items); }
+
+// ══════════════════════════════════════════════════════════
+// FILTER ACTIONS
+// ══════════════════════════════════════════════════════════
+function toggleFilters() {
+  const drawer = document.getElementById('filter-drawer');
+  const btn    = document.getElementById('filter-btn');
+  const open   = !drawer.classList.contains('hidden');
+  drawer.classList.toggle('hidden');
+  btn.classList.toggle('active', !open);
+}
+
+function onSearch() {
+  const inp = document.getElementById('search-input');
+  searchQ = inp.value;
+  document.getElementById('search-clear').classList.toggle('hidden', !searchQ);
+  renderOverview();
+}
+
+function clearSearch() {
+  document.getElementById('search-input').value = '';
+  searchQ = '';
+  document.getElementById('search-clear').classList.add('hidden');
+  renderOverview();
+}
+
+function setCondFilter(el, val) {
+  filterCond = val;
+  document.querySelectorAll('[data-cond]').forEach(b => b.classList.toggle('active', b.dataset.cond === val));
+  renderOverview();
+}
+
+// Brand / tag chips use inline event delegation
+document.addEventListener('click', e => {
+  const chip = e.target.closest('.filter-chips .chip');
+  if (!chip) return;
+  const parent = chip.closest('.filter-chips');
+  const val = chip.dataset.val ?? '';
+
+  if (parent === document.getElementById('brand-chips')) {
+    filterBrand = val;
+    parent.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', (c.dataset.val ?? '') === val));
+    renderOverview();
+  } else if (parent === document.getElementById('tag-chips')) {
+    filterTag = val;
+    parent.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', (c.dataset.val ?? '') === val));
+    renderOverview();
+  }
+});
+
+function buildCatTabs() {
+  const tabs = document.getElementById('cat-tabs');
+  const all  = document.createElement('button');
+  all.className = 'cat-tab active'; all.textContent = 'Alle';
+  all.dataset.cat = ''; all.onclick = () => setCat('');
+  tabs.appendChild(all);
+  CATEGORIES.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-tab'; btn.textContent = CAT_ICONS[cat] + ' ' + cat;
+    btn.dataset.cat = cat; btn.onclick = () => setCat(cat);
+    tabs.appendChild(btn);
+  });
+}
+
+function setCat(cat) {
+  filterCategory = cat || null;
+  document.querySelectorAll('.cat-tab').forEach(b => {
+    b.classList.toggle('active', (b.dataset.cat || '') === (cat || ''));
+  });
+  renderOverview();
+}
+
+// ══════════════════════════════════════════════════════════
+// DETAIL RENDER
+// ══════════════════════════════════════════════════════════
+async function renderDetail(item) {
+  let imgHtml = `<div class="detail-img-placeholder">${CAT_ICONS[item.main_category] || '👗'}</div>`;
+  if (item.image_key) {
+    const url = await getImgUrl(item.image_key);
+    if (url) imgHtml = `<img class="detail-img" src="${url}" alt="${esc(item.name)}"/>`;
+  }
+
+  const condBadge = item.condition === 'gut'
+    ? `<span class="badge good">✓ Gut</span>`
+    : `<span class="badge old">↻ Alt</span>`;
+
+  const tagHtml = (item.tags || []).length
+    ? `<div class="detail-section">
+        <div class="detail-section-label">Tags</div>
+        <div class="tags-row">${(item.tags).map(t => `<span class="tag-badge">${esc(t)}</span>`).join('')}</div>
+      </div>` : '';
+
+  const noteHtml = item.note
+    ? `<div class="detail-section">
+        <div class="detail-section-label">Bemerkung</div>
+        <div class="note-card">${esc(item.note)}</div>
+      </div>` : '';
+
+  document.getElementById('detail-content').innerHTML = `
+    ${imgHtml}
+    <div class="detail-body">
+      <div class="detail-header">
+        <div>
+          <div class="detail-name">${esc(item.name)}</div>
+          ${item.brand ? `<div class="detail-brand">${esc(item.brand)}</div>` : ''}
+        </div>
+        <div class="detail-badges">
+          <span class="badge">${CAT_ICONS[item.main_category] || ''} ${esc(item.main_category)}</span>
+          ${condBadge}
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat"><div class="stat-label">Größe</div><div class="stat-value">${esc(item.size || '–')}</div></div>
+        <div class="stat"><div class="stat-label">Modell</div><div class="stat-value">${esc(item.model || '–')}</div></div>
+        <div class="stat"><div class="stat-label">Anzahl</div><div class="stat-value">${item.quantity || 1}</div></div>
+      </div>
+      ${tagHtml}
+      ${noteHtml}
+    </div>
+    <div class="action-row">
+      <button class="btn-primary" onclick="showEdit(${item.id})">Bearbeiten</button>
+      <button class="btn-secondary" onclick="confirmDelete(${item.id}, '${esc(item.name)}')">Löschen</button>
+    </div>`;
+}
+
+async function confirmDelete(id, name) {
+  const ok = await showConfirm('Löschen?', `„${name}" wirklich entfernen?`);
+  if (!ok) return;
+  // Delete image
+  const item = await dbGet(id);
+  if (item?.image_key) await deleteImg(item.image_key);
+  // Revoke cached url
+  if (item?.image_key && imgObjectUrls[item.image_key]) {
+    URL.revokeObjectURL(imgObjectUrls[item.image_key]);
+    delete imgObjectUrls[item.image_key];
+  }
+  await dbDelete(id);
+  showToast('Gelöscht');
+  showOverview();
+}
+
+// ══════════════════════════════════════════════════════════
+// FORM
+// ══════════════════════════════════════════════════════════
+function resetForm() {
+  document.getElementById('f-name').value     = '';
+  document.getElementById('f-brand').value    = '';
+  document.getElementById('f-model').value    = '';
+  document.getElementById('f-size').value     = '';
+  document.getElementById('f-quantity').value = '1';
+  document.getElementById('f-note').value     = '';
+  document.getElementById('f-custom-tag').value = '';
+  clearImgPreview();
+  setCondition('gut');
+  updateCategoryChips();
+  updatePresetTagChips();
+  renderSelectedTags();
+}
+
+function buildFormChips() {
+  // Category chips
+  const cc = document.getElementById('f-category-chips');
+  CATEGORIES.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'form-chip';
+    btn.textContent = CAT_ICONS[cat] + ' ' + cat;
+    btn.dataset.cat = cat;
+    btn.onclick = () => { formCategory = cat; updateCategoryChips(); };
+    cc.appendChild(btn);
+  });
+
+  // Preset tag chips
+  const tc = document.getElementById('f-preset-tags');
+  PRESET_TAGS.forEach(tag => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'form-chip';
+    btn.textContent = tag; btn.dataset.tag = tag;
+    btn.onclick = () => toggleFormTag(tag);
+    tc.appendChild(btn);
+  });
+
+  updateCategoryChips();
+}
+
+function updateCategoryChips() {
+  document.querySelectorAll('#f-category-chips .form-chip').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === formCategory);
+  });
+}
+
+function updatePresetTagChips() {
+  document.querySelectorAll('#f-preset-tags .form-chip').forEach(b => {
+    b.classList.toggle('active', formTags.includes(b.dataset.tag));
+  });
+}
+
+function toggleFormTag(tag) {
+  if (formTags.includes(tag)) formTags = formTags.filter(t => t !== tag);
+  else if (formTags.length < 20) formTags.push(tag);
+  updatePresetTagChips();
+  renderSelectedTags();
+}
+
+function addCustomTag() {
+  const inp = document.getElementById('f-custom-tag');
+  const t = inp.value.trim().slice(0, 50);
+  if (t && !formTags.includes(t) && formTags.length < 20) {
+    formTags.push(t);
+    renderSelectedTags();
+  }
+  inp.value = '';
+}
+
+function removeTag(tag) {
+  formTags = formTags.filter(t => t !== tag);
+  updatePresetTagChips();
+  renderSelectedTags();
+}
+
+function renderSelectedTags() {
+  const wrap = document.getElementById('f-selected-tags');
+  wrap.innerHTML = formTags.map(t =>
+    `<span class="selected-tag">${esc(t)}<button type="button" class="selected-tag-remove" onclick="removeTag('${esc(t)}')">×</button></span>`
+  ).join('');
+}
+
+function setCondition(c) {
+  formCondition = c;
+  document.getElementById('cond-gut').classList.toggle('active', c === 'gut');
+  document.getElementById('cond-alt').classList.toggle('active', c === 'alt');
+}
+
+// Image
+function onImageChange(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  formImageBlob = file;
+  const url = URL.createObjectURL(file);
+  setImgPreview(url);
+}
+
+function setImgPreview(url) {
+  const picker = document.getElementById('img-picker');
+  picker.classList.add('has-img');
+  picker.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:14px"/>
+    <div class="img-picker-overlay">✏️ Ändern</div>`;
+  picker.onclick = () => document.getElementById('img-input').click();
+}
+
+function clearImgPreview() {
+  const picker = document.getElementById('img-picker');
+  picker.classList.remove('has-img');
+  picker.innerHTML = `<div id="img-picker-inner">
+    <div class="img-picker-icon">📷</div>
+    <div class="img-picker-text">Foto hinzufügen</div>
+  </div>
+  <div class="img-picker-overlay">✏️ Ändern</div>`;
+  picker.onclick = () => document.getElementById('img-input').click();
+  document.getElementById('img-input').value = '';
+}
+
+async function submitForm() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { showToast('Bitte Name eingeben'); document.getElementById('f-name').focus(); return; }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = '…';
+
+  try {
+    // Handle image
+    let imageKey = formImageKey; // keep existing if not changed
+    if (formImageBlob) {
+      // Delete old image if replacing
+      if (formImageKey) {
+        await deleteImg(formImageKey);
+        if (imgObjectUrls[formImageKey]) {
+          URL.revokeObjectURL(imgObjectUrls[formImageKey]);
+          delete imgObjectUrls[formImageKey];
+        }
+      }
+      imageKey = 'img_' + Date.now();
+      await saveImg(imageKey, formImageBlob);
+    }
+
+    const data = {
+      name,
+      brand:         document.getElementById('f-brand').value.trim() || null,
+      model:         document.getElementById('f-model').value.trim() || null,
+      size:          document.getElementById('f-size').value.trim() || null,
+      quantity:      parseInt(document.getElementById('f-quantity').value, 10) || 1,
+      main_category: formCategory,
+      condition:     formCondition,
+      tags:          [...formTags],
+      note:          document.getElementById('f-note').value.trim() || null,
+      image_key:     imageKey || null,
+      updated_at:    new Date().toISOString(),
+    };
+
+    if (editingId) {
+      data.id = editingId;
+      await dbPut(data);
+      showToast('Gespeichert ✓');
+      await loadAll();
+      await showDetail(editingId);
+    } else {
+      data.created_at = new Date().toISOString();
+      const newId = await dbPut(data);
+      showToast('Hinzugefügt ✓');
+      await loadAll();
+      await showDetail(newId);
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// UI HELPERS
+// ══════════════════════════════════════════════════════════
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function showConfirm(title, msg) {
+  return new Promise(res => {
+    confirmResolve = res;
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-msg').textContent = msg;
+    document.getElementById('confirm-overlay').classList.remove('hidden');
+  });
+}
+
+// Override confirmResolve to also close dialog
+const _origConfirmResolve = v => {};
+window.confirmResolve = function(v) {
+  document.getElementById('confirm-overlay').classList.add('hidden');
+  _pendingConfirmResolve(v);
+};
+let _pendingConfirmResolve = () => {};
+function showConfirm(title, msg) {
+  return new Promise(res => {
+    _pendingConfirmResolve = res;
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-msg').textContent = msg;
+    document.getElementById('confirm-overlay').classList.remove('hidden');
+  });
+}
+
+function dismissInstall() {
+  document.getElementById('install-banner').classList.add('hidden');
+  localStorage.setItem('pwa_dismissed', '1');
+}
+
+// Prevent rubber-band scroll on iOS at body level
+document.addEventListener('touchmove', e => {
+  if (e.target === document.body) e.preventDefault();
+}, { passive: false });
+</script>
+</body>
+</html>
